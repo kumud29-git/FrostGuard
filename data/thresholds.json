@@ -1,0 +1,6 @@
+{
+  "_note": "Frost thresholds are PENDING expert validation. null means unknown. Do NOT fill with guesses. Only add a number with a source_record_id and an expert sign-off.",
+  "potato":  {"watch_c": null, "warning_c": null, "status": "pending expert validation", "source_record_ids": []},
+  "wheat":   {"watch_c": null, "warning_c": null, "status": "pending expert validation", "source_record_ids": []},
+  "mustard": {"watch_c": null, "warning_c": null, "status": "pending expert validation", "source_record_ids": []}
+}

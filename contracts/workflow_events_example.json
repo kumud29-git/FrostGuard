@@ -1,0 +1,38 @@
+[
+  {
+    "step": "risk_check",
+    "status": "succeeded",
+    "time": "2026-12-18T08:46:55+00:00",
+    "detail": "warning: Lowest forecast -1.0 C at 2026-12-19T04:00; warning<=0.0, watch<=3.0."
+  },
+  {
+    "step": "retrieve_cards",
+    "status": "succeeded",
+    "time": "2026-12-18T08:46:55+00:00",
+    "detail": "3 cards: ['POTATO_FROST_001', 'POTATO_FROST_002', 'ALL_CROPS_WORKFLOW_001']"
+  },
+  {
+    "step": "llm_attempt_1",
+    "status": "started",
+    "time": "2026-12-18T08:46:55+00:00",
+    "detail": ""
+  },
+  {
+    "step": "llm_attempt_1",
+    "status": "succeeded",
+    "time": "2026-12-18T08:46:55+00:00",
+    "detail": ""
+  },
+  {
+    "step": "validate",
+    "status": "succeeded",
+    "time": "2026-12-18T08:46:55+00:00",
+    "detail": "schema and citations OK"
+  },
+  {
+    "step": "build_plan",
+    "status": "succeeded",
+    "time": "2026-12-18T08:46:55+00:00",
+    "detail": ""
+  }
+]
