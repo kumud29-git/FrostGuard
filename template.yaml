@@ -1,5 +1,4 @@
 AWSTemplateFormatVersion: '2010-09-09'
-
 Transform: AWS::Serverless-2016-10-31
 
 Description: >
@@ -17,69 +16,73 @@ Parameters:
 
 Resources:
 
-  # ==============================
-  # DynamoDB - Farms Table
-  # ==============================
-
   FarmsTable:
     Type: AWS::DynamoDB::Table
     Properties:
       TableName: !Sub FrostGuard-Farms-${Environment}
       BillingMode: PAY_PER_REQUEST
-
       AttributeDefinitions:
         - AttributeName: farm_id
           AttributeType: S
-
       KeySchema:
         - AttributeName: farm_id
           KeyType: HASH
-
       SSESpecification:
         SSEEnabled: true
-
       Tags:
         - Key: Project
           Value: FrostGuardAI
         - Key: Environment
           Value: !Ref Environment
-
-  # ==============================
-  # DynamoDB - Assessments Table
-  # ==============================
 
   AssessmentsTable:
     Type: AWS::DynamoDB::Table
     Properties:
       TableName: !Sub FrostGuard-Assessments-${Environment}
       BillingMode: PAY_PER_REQUEST
-
       AttributeDefinitions:
         - AttributeName: farm_id
           AttributeType: S
-
         - AttributeName: assessment_id
           AttributeType: S
-
       KeySchema:
         - AttributeName: farm_id
           KeyType: HASH
-
         - AttributeName: assessment_id
           KeyType: RANGE
-
       SSESpecification:
         SSEEnabled: true
-
       Tags:
         - Key: Project
           Value: FrostGuardAI
         - Key: Environment
           Value: !Ref Environment
 
-# ==============================
-# CloudFormation Outputs
-# ==============================
+  RegisterFarmFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub FrostGuard-RegisterFarm-${Environment}
+      CodeUri: .
+      Handler: backend.handlers.register_farm.lambda_handler
+      Runtime: python3.13
+      Architectures:
+        - x86_64
+      MemorySize: 256
+      Timeout: 15
+      Environment:
+        Variables:
+          FARMS_TABLE: !Ref FarmsTable
+          ASSESSMENTS_TABLE: !Ref AssessmentsTable
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:PutItem
+              Resource: !GetAtt FarmsTable.Arn
+      Tags:
+        Project: FrostGuardAI
+        Environment: !Ref Environment
 
 Outputs:
 
@@ -98,3 +101,11 @@ Outputs:
   AssessmentsTableArn:
     Description: ARN of the assessments table
     Value: !GetAtt AssessmentsTable.Arn
+
+  RegisterFarmFunctionName:
+    Description: Farm registration Lambda function name
+    Value: !Ref RegisterFarmFunction
+
+  RegisterFarmFunctionArn:
+    Description: Farm registration Lambda function ARN
+    Value: !GetAtt RegisterFarmFunction.Arn
