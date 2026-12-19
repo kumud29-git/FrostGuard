@@ -1,0 +1,100 @@
+AWSTemplateFormatVersion: '2010-09-09'
+
+Transform: AWS::Serverless-2016-10-31
+
+Description: >
+  FrostGuard AI - Agentic Crop Frost Protection System.
+  Serverless infrastructure for farm registration,
+  frost risk assessment and automated monitoring.
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - prod
+
+Resources:
+
+  # ==============================
+  # DynamoDB - Farms Table
+  # ==============================
+
+  FarmsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub FrostGuard-Farms-${Environment}
+      BillingMode: PAY_PER_REQUEST
+
+      AttributeDefinitions:
+        - AttributeName: farm_id
+          AttributeType: S
+
+      KeySchema:
+        - AttributeName: farm_id
+          KeyType: HASH
+
+      SSESpecification:
+        SSEEnabled: true
+
+      Tags:
+        - Key: Project
+          Value: FrostGuardAI
+        - Key: Environment
+          Value: !Ref Environment
+
+  # ==============================
+  # DynamoDB - Assessments Table
+  # ==============================
+
+  AssessmentsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub FrostGuard-Assessments-${Environment}
+      BillingMode: PAY_PER_REQUEST
+
+      AttributeDefinitions:
+        - AttributeName: farm_id
+          AttributeType: S
+
+        - AttributeName: assessment_id
+          AttributeType: S
+
+      KeySchema:
+        - AttributeName: farm_id
+          KeyType: HASH
+
+        - AttributeName: assessment_id
+          KeyType: RANGE
+
+      SSESpecification:
+        SSEEnabled: true
+
+      Tags:
+        - Key: Project
+          Value: FrostGuardAI
+        - Key: Environment
+          Value: !Ref Environment
+
+# ==============================
+# CloudFormation Outputs
+# ==============================
+
+Outputs:
+
+  FarmsTableName:
+    Description: DynamoDB table for registered farms
+    Value: !Ref FarmsTable
+
+  AssessmentsTableName:
+    Description: DynamoDB table for frost assessments
+    Value: !Ref AssessmentsTable
+
+  FarmsTableArn:
+    Description: ARN of the farms table
+    Value: !GetAtt FarmsTable.Arn
+
+  AssessmentsTableArn:
+    Description: ARN of the assessments table
+    Value: !GetAtt AssessmentsTable.Arn
