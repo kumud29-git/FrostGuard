@@ -5,19 +5,34 @@ import json
 import os
 import re
 
+from dotenv import load_dotenv
+
+DEFAULT_BEDROCK_MODEL_ID = "global.amazon.nova-2-lite-v1:0"
+DEFAULT_AWS_REGION = "ap-south-1"
+
 
 class BedrockLLM:
-    """Amazon Bedrock via the Converse API. Needs AWS credentials and a model ID."""
+    """Amazon Bedrock via the Converse API. Uses standard AWS credential chain (never hardcoded)."""
 
     def __init__(self, model_id: str | None = None, region: str | None = None, client=None,
-                 max_tokens: int = 1000, temperature: float = 0.2):
-        self.model_id = model_id or os.environ.get("BEDROCK_MODEL_ID", "")
-        if not self.model_id:
-            raise RuntimeError("Set BEDROCK_MODEL_ID (use the model ID Teammate 2 confirmed).")
+                 max_tokens: int = 2048, temperature: float = 0.1):
+        load_dotenv()
+        self.model_id = model_id or os.environ.get("BEDROCK_MODEL_ID") or DEFAULT_BEDROCK_MODEL_ID
         if client is None:
             import boto3  # lazy import so tests run without AWS
+            from botocore.config import Config
 
-            client = boto3.client("bedrock-runtime", region_name=region or os.environ.get("AWS_REGION", "us-east-1"))
+            resolved_region = (
+                region
+                or os.environ.get("AWS_REGION")
+                or os.environ.get("AWS_DEFAULT_REGION")
+                or DEFAULT_AWS_REGION
+            )
+            client = boto3.client(
+                "bedrock-runtime",
+                region_name=resolved_region,
+                config=Config(retries={"max_attempts": 5, "mode": "adaptive"}),
+            )
         self.client = client
         self.max_tokens, self.temperature = max_tokens, temperature
 

@@ -42,13 +42,40 @@ class AssessmentResult:
         return {"plan": self.plan.model_dump(), "events": [e.model_dump() for e in self.events]}
 
 
+_FENCE_RE = re.compile(r"```[a-zA-Z0-9_-]*\s*\n?(.*?)```", re.DOTALL)
+
+
+def _decode_first_json_object(candidate: str) -> dict | None:
+    decoder = json.JSONDecoder()
+    idx = 0
+    while True:
+        start = candidate.find("{", idx)
+        if start == -1:
+            return None
+        try:
+            obj, _ = decoder.raw_decode(candidate, start)
+            if isinstance(obj, dict):
+                return obj
+        except json.JSONDecodeError:
+            pass
+        idx = start + 1
+
+
 def extract_json(text: str) -> dict:
-    """Pull one JSON object out of a model reply (tolerates ``` fences and chatter)."""
-    text = re.sub(r"```(?:json)?", "", text)
-    start, end = text.find("{"), text.rfind("}")
-    if start == -1 or end <= start:
+    """Pull one JSON object out of a model reply (tolerates Markdown fences and chatter)."""
+    if not isinstance(text, str) or not text.strip():
         raise ValueError("no JSON object found in reply")
-    return json.loads(text[start : end + 1])
+
+    for block in _FENCE_RE.findall(text):
+        parsed = _decode_first_json_object(block.strip())
+        if parsed is not None:
+            return parsed
+
+    cleaned = re.sub(r"```[a-zA-Z0-9_-]*", "", text)
+    parsed = _decode_first_json_object(cleaned)
+    if parsed is not None:
+        return parsed
+    raise ValueError("no JSON object found in reply")
 
 
 def parse_and_validate(reply: str, allowed_ids: set[str]) -> LLMPlan:

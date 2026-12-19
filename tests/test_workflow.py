@@ -104,6 +104,19 @@ def test_extract_json_handles_fences_and_chatter():
     assert extract_json('Sure!\n```json\n{"a": 1}\n```\nDone') == {"a": 1}
 
 
+def test_extract_json_handles_uppercase_unclosed_and_trailing_braces():
+    assert extract_json('```JSON\n{"a": 1}\n```\nNote: {ignored}') == {"a": 1}
+    assert extract_json('```\n{"a": 2}\n```') == {"a": 2}
+    assert extract_json('```json\n{"a": 3}') == {"a": 3}
+
+
+def test_fenced_llm_reply_passes_assessment_validation():
+    fenced = f"```json\n{GOOD}\n```"
+    res = run_assessment(FARM, COLD, DEMO, CARDS, Scripted(fenced))
+    assert not res.plan.fallback
+    assert res.plan.actions[0].source_ids == ["POTATO_FROST_001"]
+
+
 def test_plan_serialises_to_json():
     res = run_assessment(FARM, COLD, DEMO, CARDS, Scripted(GOOD))
     json.dumps(res.to_dict())
