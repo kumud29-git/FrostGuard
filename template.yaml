@@ -62,7 +62,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: !Sub FrostGuard-RegisterFarm-${Environment}
-      CodeUri: .
+      CodeUri: lambda_src/
       Handler: backend.handlers.register_farm.lambda_handler
       Runtime: python3.13
       Architectures:
@@ -83,7 +83,31 @@ Resources:
       Tags:
         Project: FrostGuardAI
         Environment: !Ref Environment
-
+  GetFarmFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub FrostGuard-GetFarm-${Environment}
+      CodeUri: lambda_src/
+      Handler: backend.handlers.get_farm.lambda_handler
+      Runtime: python3.13
+      Architectures:
+        - x86_64
+      MemorySize: 256
+      Timeout: 15
+      Environment:
+        Variables:
+          FARMS_TABLE: !Ref FarmsTable
+          ASSESSMENTS_TABLE: !Ref AssessmentsTable
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+              Resource: !GetAtt FarmsTable.Arn
+      Tags:
+        Project: FrostGuardAI
+        Environment: !Ref Environment
 Outputs:
 
   FarmsTableName:
@@ -109,3 +133,11 @@ Outputs:
   RegisterFarmFunctionArn:
     Description: Farm registration Lambda function ARN
     Value: !GetAtt RegisterFarmFunction.Arn
+
+  GetFarmFunctionName:
+    Description: Farm retrieval Lambda function name
+    Value: !Ref GetFarmFunction
+
+  GetFarmFunctionArn:
+    Description: Farm retrieval Lambda function ARN
+    Value: !GetAtt GetFarmFunction.Arn
