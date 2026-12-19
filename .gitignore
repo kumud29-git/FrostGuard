@@ -1,0 +1,23 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+.aws/
+
+# AWS SAM
+.aws-sam/
+
+# Frontend
+node_modules/
+dist/
+
+# IDE
+.vscode/
+.idea/
