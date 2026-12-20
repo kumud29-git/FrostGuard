@@ -19,10 +19,18 @@ Built for **Amazon WinHacks**.
 
 [Launch FrostGuard AI](https://feature-aws-backend.d19yxwsnx9v891.amplifyapp.com/)
 
-Access is protected through Amazon Cognito.
-Authorized demonstration credentials are provided separately.
+### Judge Access
 
----
+A dedicated demonstration account has been created for
+Amazon WinHacks judges.
+
+- Username: `frostguard-judge`
+- Password: Provided in the private hackathon submission.
+
+No AWS account or additional setup is required.
+
+The application includes a preconfigured demonstration farm
+for immediate exploration.
 
 ## 1. Problem Statement
 
