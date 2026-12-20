@@ -12,11 +12,15 @@ Parameters:
       - dev
       - prod
 
-  AllowedClientCidr:
-    Type: String
-    Description: Allowed client IP address in CIDR notation
-    NoEcho: true
+ 
 
+  CognitoUserPoolArn:
+    Type: String
+    Description: ARN of the FrostGuard Cognito user pool
+
+  CognitoAppClientId:
+    Type: String
+    Description: Cognito frontend application client ID
 Globals:
   Function:
     Runtime: python3.13
@@ -48,9 +52,22 @@ Resources:
       EndpointConfiguration: REGIONAL
 
       Auth:
+        DefaultAuthorizer: FrostGuardCognitoAuthorizer
+        AddDefaultAuthorizerToCorsPreflight: false
+
+        Authorizers:
+          FrostGuardCognitoAuthorizer:
+            UserPoolArn: !Ref CognitoUserPoolArn
+            Identity:
+              Header: Authorization
+              ValidationExpression: !Sub '^${CognitoAppClientId}$'
+
         ResourcePolicy:
-          IpRangeWhitelist:
-            - !Ref AllowedClientCidr
+          CustomStatements:
+            - Effect: Allow
+              Principal: "*"
+              Action: execute-api:Invoke
+              Resource: "execute-api:/*"
 
       MethodSettings:
         - ResourcePath: "/*"
@@ -60,8 +77,23 @@ Resources:
 
       Cors:
         AllowOrigin: "'*'"
-        AllowHeaders: "'Content-Type'"
+        AllowHeaders: "'Content-Type,Authorization'"
         AllowMethods: "'GET,POST,OPTIONS'"
+
+      GatewayResponses:
+        DEFAULT_4XX:
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: "'*'"
+              Access-Control-Allow-Headers: "'Content-Type,Authorization'"
+              Access-Control-Allow-Methods: "'GET,POST,OPTIONS'"
+
+        DEFAULT_5XX:
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: "'*'"
+              Access-Control-Allow-Headers: "'Content-Type,Authorization'"
+              Access-Control-Allow-Methods: "'GET,POST,OPTIONS'"
 
   # ==========================
   # DynamoDB
@@ -346,3 +378,6 @@ Outputs:
     Value: !Ref GetAssessmentsFunction
   ScheduledAssessmentFunctionName:
     Value: !Ref ScheduledAssessmentFunction
+  ApiId:
+    Description: FrostGuard REST API identifier
+    Value: !Ref FrostGuardApi
