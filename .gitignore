@@ -1,26 +1,41 @@
-# Python
+# Python environments
 .venv/
 venv/
+env/
+
+# Python cache
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.coverage
+htmlcov/
 
-# Environment and credentials
+# Environment variables and credentials
 .env
 .env.*
 !.env.example
 .aws/
 
-# AWS SAM
+# AWS SAM build artifacts
 .aws-sam/
+lambda_src/
+
+# Temporary Lambda responses
+/response.json
+/get_farm.json
 
 # Frontend
 node_modules/
 dist/
+build/
 
 # IDE
 .vscode/
-.idea/response.json
-lambda_src/
-/get_farm.json
-/response.json
+.idea/
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
