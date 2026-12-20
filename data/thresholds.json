@@ -1,0 +1,50 @@
+{
+  "_note": "Source-backed extension thresholds compiled from FAO, PAU, UKy/K-State, NDSU, and GCIRC/ICAR-DRMR records in data/knowledge_cards.json. Status remains pending local expert sign-off until validated by regional KVK/PAU agronomists.",
+  "potato": {
+    "watch_c": 4.0,
+    "warning_c": 0.0,
+    "status": "source-backed extension thresholds (pending local expert sign-off)",
+    "source_record_ids": ["POTATO_FROST_001", "POTATO_FROST_002", "POTATO_FROST_003"],
+    "stages": {
+      "germination": {"watch_c": 2.0, "warning_c": -1.0},
+      "vegetative": {"watch_c": 4.0, "warning_c": 0.0},
+      "late-sown": {"watch_c": 4.0, "warning_c": 0.0},
+      "flowering": {"watch_c": 4.0, "warning_c": 0.0},
+      "tuber": {"watch_c": 4.0, "warning_c": 0.0},
+      "haulm cutting complete": {"watch_c": 1.0, "warning_c": -2.0}
+    }
+  },
+  "wheat": {
+    "watch_c": 2.0,
+    "warning_c": -1.0,
+    "status": "source-backed extension thresholds (pending local expert sign-off)",
+    "source_record_ids": ["WHEAT_FROST_001", "WHEAT_FROST_002"],
+    "stages": {
+      "germination": {"watch_c": 0.0, "warning_c": -5.0},
+      "vegetative": {"watch_c": 0.0, "warning_c": -4.0},
+      "tillering": {"watch_c": 0.0, "warning_c": -4.0},
+      "jointing": {"watch_c": 0.0, "warning_c": -4.0},
+      "boot": {"watch_c": 1.0, "warning_c": -2.0},
+      "heading": {"watch_c": 2.0, "warning_c": -1.0},
+      "flowering": {"watch_c": 2.0, "warning_c": -1.0},
+      "grain development": {"watch_c": 1.0, "warning_c": -2.0},
+      "milk": {"watch_c": 1.0, "warning_c": -2.0},
+      "dough": {"watch_c": 1.0, "warning_c": -2.0}
+    }
+  },
+  "mustard": {
+    "watch_c": 3.0,
+    "warning_c": -1.0,
+    "status": "source-backed extension thresholds (pending local expert sign-off)",
+    "source_record_ids": ["MUSTARD_FROST_001", "MUSTARD_FROST_002", "MUSTARD_FROST_003", "MUSTARD_FROST_004"],
+    "stages": {
+      "germination": {"watch_c": 1.0, "warning_c": -3.0},
+      "seedling": {"watch_c": 1.0, "warning_c": -3.0},
+      "vegetative": {"watch_c": 1.0, "warning_c": -3.0},
+      "flowering": {"watch_c": 3.0, "warning_c": -1.0},
+      "pod": {"watch_c": 3.0, "warning_c": -1.0},
+      "siliqua": {"watch_c": 3.0, "warning_c": -1.0},
+      "fruiting": {"watch_c": 3.0, "warning_c": -1.0}
+    }
+  }
+}

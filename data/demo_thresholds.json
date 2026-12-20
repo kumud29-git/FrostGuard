@@ -1,0 +1,6 @@
+{
+  "_note": "DEMO ONLY. Unvalidated placeholders so the pipeline can be shown end to end. 0 C is the meteorological definition of frost (air temperature at or below 0 C), not a crop-damage threshold. The 3 C watch margin is an arbitrary placeholder. Never present these as agronomic advice.",
+  "potato":  {"watch_c": 3.0, "warning_c": 0.0, "status": "DEMO_UNVALIDATED_PLACEHOLDER", "source_record_ids": []},
+  "wheat":   {"watch_c": 3.0, "warning_c": 0.0, "status": "DEMO_UNVALIDATED_PLACEHOLDER", "source_record_ids": []},
+  "mustard": {"watch_c": 3.0, "warning_c": 0.0, "status": "DEMO_UNVALIDATED_PLACEHOLDER", "source_record_ids": []}
+}

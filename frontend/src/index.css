@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #F6E9DA;
+  --color-ivory: #FBF4EC;
+  --color-sand: #EEDAC4;
+  --color-rule: #D8C3AD;
+  --color-espresso: #3A1916;
+  --color-espresso-dark: #2B1210;
+  --color-olive: #556232;
+  --color-olive-dark: #434E25;
+  --color-sage: #E6E8DA;
+  --color-terracotta: #C06A3E;
+  --color-terracotta-dark: #A7572F;
+  --color-rust: #8C2D22;
+  --color-umber: #2E1E19;
+  --color-clay: #6E5649;
+
+  --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Fraunces', Georgia, serif;
+}
+
+:root {
+  font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+  color: #2E1E19;
+  background-color: #F6E9DA;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background-color: #F6E9DA;
+  color: #2E1E19;
+}
+
+.font-editorial {
+  font-family: 'Fraunces', Georgia, serif;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Editorial range slider styling for Frost Simulator */
+input[type='range'].editorial-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  background: rgba(251, 244, 236, 0.28);
+  border-radius: 9999px;
+  outline: none;
+}
+
+input[type='range'].editorial-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #FBF4EC;
+  border: 3px solid #C06A3E;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+input[type='range'].editorial-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+}
+
+input[type='range'].editorial-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #FBF4EC;
+  border: 3px solid #C06A3E;
+  cursor: pointer;
+}

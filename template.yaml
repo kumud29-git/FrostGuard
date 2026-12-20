@@ -1,0 +1,383 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Description: >
+  FrostGuard AI - Agentic Crop Frost Protection System
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - prod
+
+ 
+
+  CognitoUserPoolArn:
+    Type: String
+    Description: ARN of the FrostGuard Cognito user pool
+
+  CognitoAppClientId:
+    Type: String
+    Description: Cognito frontend application client ID
+Globals:
+  Function:
+    Runtime: python3.13
+    CodeUri: lambda_src/
+    Architectures:
+      - x86_64
+    MemorySize: 256
+    Timeout: 15
+    Environment:
+      Variables:
+        FARMS_TABLE: !Ref FarmsTable
+        ASSESSMENTS_TABLE: !Ref AssessmentsTable
+        BEDROCK_MODEL_ID: global.amazon.nova-2-lite-v1:0
+    Tags:
+      Project: FrostGuardAI
+      Environment: !Ref Environment
+
+Resources:
+
+  # ==========================
+  # API Gateway
+  # ==========================
+
+  FrostGuardApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: !Sub FrostGuard-API-${Environment}
+      StageName: !Ref Environment
+      EndpointConfiguration: REGIONAL
+
+      Auth:
+        DefaultAuthorizer: FrostGuardCognitoAuthorizer
+        AddDefaultAuthorizerToCorsPreflight: false
+
+        Authorizers:
+          FrostGuardCognitoAuthorizer:
+            UserPoolArn: !Ref CognitoUserPoolArn
+            Identity:
+              Header: Authorization
+              ValidationExpression: !Sub '^${CognitoAppClientId}$'
+
+        ResourcePolicy:
+          CustomStatements:
+            - Effect: Allow
+              Principal: "*"
+              Action: execute-api:Invoke
+              Resource: "execute-api:/*"
+
+      MethodSettings:
+        - ResourcePath: "/*"
+          HttpMethod: "*"
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 2
+
+      Cors:
+        AllowOrigin: "'*'"
+        AllowHeaders: "'Content-Type,Authorization'"
+        AllowMethods: "'GET,POST,OPTIONS'"
+
+      GatewayResponses:
+        DEFAULT_4XX:
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: "'*'"
+              Access-Control-Allow-Headers: "'Content-Type,Authorization'"
+              Access-Control-Allow-Methods: "'GET,POST,OPTIONS'"
+
+        DEFAULT_5XX:
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: "'*'"
+              Access-Control-Allow-Headers: "'Content-Type,Authorization'"
+              Access-Control-Allow-Methods: "'GET,POST,OPTIONS'"
+
+  # ==========================
+  # DynamoDB
+  # ==========================
+
+  FarmsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub FrostGuard-Farms-${Environment}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: farm_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: farm_id
+          KeyType: HASH
+      SSESpecification:
+        SSEEnabled: true
+      Tags:
+        - Key: Project
+          Value: FrostGuardAI
+        - Key: Environment
+          Value: !Ref Environment
+
+  AssessmentsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub FrostGuard-Assessments-${Environment}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: farm_id
+          AttributeType: S
+        - AttributeName: assessment_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: farm_id
+          KeyType: HASH
+        - AttributeName: assessment_id
+          KeyType: RANGE
+      SSESpecification:
+        SSEEnabled: true
+      Tags:
+        - Key: Project
+          Value: FrostGuardAI
+        - Key: Environment
+          Value: !Ref Environment
+
+  # ==========================
+  # Farm Registration
+  # ==========================
+
+  RegisterFarmFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub FrostGuard-RegisterFarm-${Environment}
+      Handler: backend.handlers.register_farm.lambda_handler
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:PutItem
+              Resource: !GetAtt FarmsTable.Arn
+      Events:
+        RegisterFarm:
+          Type: Api
+          Properties:
+            RestApiId: !Ref FrostGuardApi
+            Path: /farms
+            Method: POST
+
+  # ==========================
+  # Farm Retrieval
+  # ==========================
+
+  GetFarmFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub FrostGuard-GetFarm-${Environment}
+      Handler: backend.handlers.get_farm.lambda_handler
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+              Resource: !GetAtt FarmsTable.Arn
+      Events:
+        GetFarm:
+          Type: Api
+          Properties:
+            RestApiId: !Ref FrostGuardApi
+            Path: /farms/{farm_id}
+            Method: GET
+
+  # ==========================
+  # Live Frost Assessment
+  # ==========================
+
+  AssessFarmFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub FrostGuard-AssessFarm-${Environment}
+      Handler: backend.handlers.assess_farm.lambda_handler
+      MemorySize: 512
+      Timeout: 28
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+              Resource: !GetAtt FarmsTable.Arn
+
+            - Effect: Allow
+              Action:
+                - dynamodb:PutItem
+              Resource: !GetAtt AssessmentsTable.Arn
+
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+              Resource:
+                - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.amazon.nova-2-lite-v1:0
+                - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/amazon.nova-2-lite-v1:0
+
+      Events:
+        AssessFarm:
+          Type: Api
+          Properties:
+            RestApiId: !Ref FrostGuardApi
+            Path: /farms/{farm_id}/assess
+            Method: POST
+
+  # ==========================
+  # Frost Simulation
+  # ==========================
+
+  SimulateFrostFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub FrostGuard-SimulateFrost-${Environment}
+      Handler: backend.handlers.simulate_frost.lambda_handler
+      MemorySize: 512
+      Timeout: 28
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+              Resource: !GetAtt FarmsTable.Arn
+
+            - Effect: Allow
+              Action:
+                - dynamodb:PutItem
+              Resource: !GetAtt AssessmentsTable.Arn
+
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+              Resource:
+                - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.amazon.nova-2-lite-v1:0
+                - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/amazon.nova-2-lite-v1:0
+
+      Events:
+        SimulateFrost:
+          Type: Api
+          Properties:
+            RestApiId: !Ref FrostGuardApi
+            Path: /farms/{farm_id}/simulate
+            Method: POST
+
+  # ==========================
+  # Assessment History
+  # ==========================
+
+  GetAssessmentsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub FrostGuard-GetAssessments-${Environment}
+      Handler: backend.handlers.get_assessments.lambda_handler
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+              Resource: !GetAtt FarmsTable.Arn
+
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+              Resource: !GetAtt AssessmentsTable.Arn
+
+      Events:
+        GetAssessments:
+          Type: Api
+          Properties:
+            RestApiId: !Ref FrostGuardApi
+            Path: /farms/{farm_id}/assessments
+            Method: GET
+  # ==========================
+  # Automated Frost Monitoring
+  # ==========================
+
+  ScheduledAssessmentFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub FrostGuard-ScheduledAssessment-${Environment}
+      Handler: backend.handlers.scheduled_assessment.lambda_handler
+      MemorySize: 512
+      Timeout: 300
+    
+
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+
+            - Effect: Allow
+              Action:
+                - dynamodb:Scan
+              Resource: !GetAtt FarmsTable.Arn
+
+            - Effect: Allow
+              Action:
+                - dynamodb:PutItem
+              Resource: !GetAtt AssessmentsTable.Arn
+
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+              Resource:
+                - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.amazon.nova-2-lite-v1:0
+                - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/amazon.nova-2-lite-v1:0
+
+      Events:
+        FrostMonitoringSchedule:
+          Type: Schedule
+          Properties:
+            Name: !Sub FrostGuard-Monitoring-${Environment}
+            Description: Automated frost risk monitoring
+            Schedule: rate(6 hours)
+            Enabled: true
+Outputs:
+
+  ApiUrl:
+    Description: FrostGuard API base URL
+    Value: !Sub https://${FrostGuardApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/${Environment}
+
+  FarmsTableName:
+    Value: !Ref FarmsTable
+
+  AssessmentsTableName:
+    Value: !Ref AssessmentsTable
+
+  FarmsTableArn:
+    Value: !GetAtt FarmsTable.Arn
+
+  AssessmentsTableArn:
+    Value: !GetAtt AssessmentsTable.Arn
+
+  RegisterFarmFunctionName:
+    Value: !Ref RegisterFarmFunction
+
+  RegisterFarmFunctionArn:
+    Value: !GetAtt RegisterFarmFunction.Arn
+
+  GetFarmFunctionName:
+    Value: !Ref GetFarmFunction
+
+  GetFarmFunctionArn:
+    Value: !GetAtt GetFarmFunction.Arn
+
+  AssessFarmFunctionName:
+    Value: !Ref AssessFarmFunction
+
+  SimulateFrostFunctionName:
+    Value: !Ref SimulateFrostFunction
+
+  GetAssessmentsFunctionName:
+    Value: !Ref GetAssessmentsFunction
+  ScheduledAssessmentFunctionName:
+    Value: !Ref ScheduledAssessmentFunction
+  ApiId:
+    Description: FrostGuard REST API identifier
+    Value: !Ref FrostGuardApi

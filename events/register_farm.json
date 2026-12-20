@@ -1,0 +1,3 @@
+{
+  "body": "{\"farmer_name\":\"Demo Farmer\",\"crop\":\"potato\",\"growth_stage\":\"vegetative\",\"latitude\":30.9,\"longitude\":75.85,\"location\":\"Ludhiana, Punjab\",\"irrigation_available\":true,\"available_resources\":[\"straw mulch\",\"sprinkler irrigation\"],\"language\":\"English\",\"monitoring_enabled\":true}"
+}

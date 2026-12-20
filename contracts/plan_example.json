@@ -1,0 +1,30 @@
+{
+  "farm_id": "farm-001",
+  "crop": "potato",
+  "growth_stage": "late-sown crop, active foliage",
+  "risk_level": "warning",
+  "min_temp_c": -1.0,
+  "min_temp_time": "2026-12-19T04:00",
+  "threshold_status": "DEMO_UNVALIDATED_PLACEHOLDER",
+  "simulated": true,
+  "actions": [
+    {
+      "action": "Ensure proper irrigation; PAU KVK explains that field water can moderate the surrounding temperature.",
+      "why": "PAU KVK reported upper-foliage damage in potato sown in the second fortnight of November during repeated frost; October and first-fortnight November crops with haulm cutting nearly complete and tubers",
+      "source_ids": [
+        "POTATO_FROST_001"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "record_id": "POTATO_FROST_001",
+      "source_name": "Punjab Agricultural University KVK Kapurthala frost-injury advisory",
+      "source_url": "https://pau.edu/index.php?DO=viewEventDetail&_act=manageEvent&intID=7281",
+      "source_date": "2023-01-18"
+    }
+  ],
+  "uncertainty": "Offline demo model; guidance copied from the cited card and not expert validated. The temperatures are SIMULATED, not a real forecast. Risk thresholds are not expert validated (status: DEMO_UNVALIDATED_PLACEHOLDER).",
+  "fallback": false,
+  "timestamp": "2026-12-18T08:46:55+00:00"
+}
