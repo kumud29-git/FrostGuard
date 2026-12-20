@@ -9,6 +9,11 @@ from brain.workflow import extract_json, run_assessment
 CARDS = load_cards()
 DEMO = load_thresholds(DEMO_THRESHOLDS)
 REAL = load_thresholds(DEFAULT_THRESHOLDS)
+PENDING = {
+    "potato": {"watch_c": None, "warning_c": None, "status": "pending expert validation"},
+    "wheat": {"watch_c": None, "warning_c": None, "status": "pending expert validation"},
+    "mustard": {"watch_c": None, "warning_c": None, "status": "pending expert validation"},
+}
 FARM = {"farm_id": "f1", "crop": "potato", "growth_stage": "late-sown crop"}
 COLD = Forecast(times=["t0", "t1"], temps_c=[4.0, -1.0], simulated=True)
 
@@ -84,9 +89,44 @@ def test_injection_text_is_wrapped_as_data():
 
 
 def test_unknown_risk_when_thresholds_pending():
-    res = run_assessment(FARM, COLD, REAL, CARDS, Scripted(GOOD))
+    res = run_assessment(FARM, COLD, PENDING, CARDS, Scripted(GOOD))
     assert res.plan.risk_level == "unknown"
     assert "No validated frost threshold" in res.plan.uncertainty
+
+
+def test_real_thresholds_classify_risk_without_unknown():
+    res = run_assessment(FARM, COLD, REAL, CARDS, Scripted(GOOD))
+    assert res.plan.risk_level == "warning" and not res.plan.fallback
+    assert "pending local expert sign-off" in res.plan.uncertainty
+
+
+def test_farmer_profile_resources_and_stage_forwarded_and_change_context():
+    no_irrig_farm = {
+        "farm_id": "f2",
+        "crop": "potato",
+        "growth_stage": "vegetative",
+        "irrigation_available": False,
+        "available_resources": "straw mulch",
+    }
+    irrig_farm = {
+        "farm_id": "f2",
+        "crop": "potato",
+        "growth_stage": "vegetative",
+        "irrigation_available": True,
+        "available_resources": "furrow irrigation",
+    }
+    llm1, llm2 = Scripted(GOOD), Scripted(GOOD)
+    run_assessment(no_irrig_farm, COLD, REAL, CARDS, llm1)
+    run_assessment(irrig_farm, COLD, REAL, CARDS, llm2)
+
+    _, user1 = llm1.prompts[0]
+    _, user2 = llm2.prompts[0]
+    assert "<farmer_profile>" in user1
+    assert '"irrigation_available": false' in user1
+    assert '"available_resources": "straw mulch"' in user1
+    assert '"irrigation_available": true' in user2
+    assert user1.index("ALL_CROPS_PASSIVE_001") < user1.index("ALL_CROPS_IRRIGATION_001")
+    assert user2.index("ALL_CROPS_IRRIGATION_001") < user2.index("ALL_CROPS_PASSIVE_001")
 
 
 def test_llm_exception_does_not_crash_and_does_not_loop():
@@ -97,7 +137,9 @@ def test_llm_exception_does_not_crash_and_does_not_loop():
 
 def test_mustard_runs_end_to_end_offline():
     res = run_assessment({"farm_id": "m", "crop": "mustard", "growth_stage": "raya"}, COLD, REAL, CARDS, OfflineDemoLLM())
-    assert res.plan.risk_level == "unknown" and not res.plan.fallback
+    assert res.plan.risk_level == "warning" and not res.plan.fallback
+    pending_res = run_assessment({"farm_id": "m", "crop": "mustard", "growth_stage": "raya"}, COLD, PENDING, CARDS, OfflineDemoLLM())
+    assert pending_res.plan.risk_level == "unknown" and not pending_res.plan.fallback
 
 
 def test_extract_json_handles_fences_and_chatter():

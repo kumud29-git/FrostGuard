@@ -98,16 +98,32 @@ def _uncertainty(llm_text: str, risk) -> str:
     return " ".join(n for n in notes if n)
 
 
+def _context_hint(farm: dict, farmer_notes: str) -> str:
+    parts = []
+    irrig = farm.get("irrigation_available")
+    if irrig is True or str(irrig).strip().lower() in ("yes", "true", "available"):
+        parts.append("irrigation furrow")
+    elif irrig is False or str(irrig).strip().lower() in ("no", "false", "none", "unavailable"):
+        parts.append("mulch cover cultivation barrier")
+    resources = farm.get("available_resources") or farm.get("resources")
+    if resources:
+        parts.append(json.dumps(resources, ensure_ascii=False) if not isinstance(resources, str) else resources)
+    if farmer_notes:
+        parts.append(farmer_notes)
+    return " ".join(parts)
+
+
 def run_assessment(farm: dict, forecast: Forecast, thresholds: dict, cards: list[dict], llm,
                    farmer_notes: str = "", max_retries: int = 1) -> AssessmentResult:
-    """farm = {"farm_id", "crop", "growth_stage"}. llm = callable(system, user) -> str."""
+    """farm = {"farm_id", "crop", "growth_stage", ...}. llm = callable(system, user) -> str."""
     log = EventLog()
     crop = farm["crop"]
+    stage = farm.get("growth_stage")
 
-    risk = assess_risk(forecast, crop, thresholds)
+    risk = assess_risk(forecast, crop, thresholds, growth_stage=stage)
     log.add("risk_check", "succeeded", f"{risk.level}: {risk.reason}")
 
-    picked = retrieve_cards(cards, crop, farm.get("growth_stage"))
+    picked = retrieve_cards(cards, crop, stage, context_text=_context_hint(farm, farmer_notes))
     log.add("retrieve_cards", "succeeded", f"{len(picked)} cards: {[c['record_id'] for c in picked]}")
     allowed = {c["record_id"] for c in picked}
     by_id = {c["record_id"]: c for c in picked}
