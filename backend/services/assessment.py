@@ -4,11 +4,7 @@ from uuid import uuid4
 
 from brain.knowledge import load_cards
 from brain.llm import BedrockLLM
-from brain.risk import (
-    DEFAULT_THRESHOLDS,
-    DEMO_THRESHOLDS,
-    load_thresholds
-)
+from brain.risk import DEFAULT_THRESHOLDS, load_thresholds
 from brain.weather import get_forecast, simulate_to_min
 from brain.workflow import run_assessment
 
@@ -35,7 +31,7 @@ def perform_assessment(
         "detail": "Farm profile retrieved from DynamoDB"
     })
 
-    # Retrieve live weather
+    # Retrieve upcoming weather forecast
     forecast = get_forecast(
         float(farm["latitude"]),
         float(farm["longitude"])
@@ -45,7 +41,10 @@ def perform_assessment(
         "step": "fetch_weather",
         "status": "succeeded",
         "time": utc_now(),
-        "detail": f"Retrieved {len(forecast.times)} hourly forecasts"
+        "detail": (
+            f"Retrieved {len(forecast.times)} "
+            "upcoming hourly forecasts"
+        )
     })
 
     # Apply simulation only when explicitly requested
@@ -59,20 +58,23 @@ def perform_assessment(
             "step": "simulate_weather",
             "status": "succeeded",
             "time": utc_now(),
-            "detail": f"Simulated minimum temperature: {simulated_min} C"
+            "detail": (
+                f"Simulated minimum temperature: "
+                f"{simulated_min} C"
+            )
         })
 
-    # Never silently use demo thresholds for live assessments
-    threshold_file = (
-        DEMO_THRESHOLDS if simulated
-        else DEFAULT_THRESHOLDS
-    )
-
-    thresholds = load_thresholds(threshold_file)
+    # Use the same crop-specific, stage-aware rules
+    # for live and simulated assessments.
+    # Simulation changes weather, not risk thresholds.
+    thresholds = load_thresholds(DEFAULT_THRESHOLDS)
     cards = load_cards()
 
-    # Provide farm-specific context to the AI
-    farmer_notes = json.dumps({
+    # Structured context for resource-sensitive retrieval
+    farm_context = {
+        "farm_id": farm["farm_id"],
+        "crop": farm["crop"],
+        "growth_stage": farm.get("growth_stage"),
         "location": farm.get("location"),
         "irrigation_available": farm.get(
             "irrigation_available", False
@@ -81,14 +83,16 @@ def perform_assessment(
             "available_resources", []
         ),
         "language": farm.get("language", "English")
+    }
+
+    # Additional context for AI-generated recommendations
+    farmer_notes = json.dumps({
+        "location": farm_context["location"],
+        "language": farm_context["language"]
     }, ensure_ascii=False)
 
     result = run_assessment(
-        farm={
-            "farm_id": farm["farm_id"],
-            "crop": farm["crop"],
-            "growth_stage": farm.get("growth_stage")
-        },
+        farm=farm_context,
         forecast=forecast,
         thresholds=thresholds,
         cards=cards,
@@ -107,8 +111,8 @@ def perform_assessment(
         "risk_level": result["plan"]["risk_level"],
         "threshold_status": result["plan"]["threshold_status"],
         "simulated": simulated,
-       "trigger_type": (
-         "simulation" if simulated else trigger_type
+        "trigger_type": (
+            "simulation" if simulated else trigger_type
         ),
         "plan": result["plan"],
         "events": events,
