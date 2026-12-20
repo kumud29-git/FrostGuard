@@ -1,80 +1,152 @@
-import { ShieldAlert, Thermometer, Sprout } from 'lucide-react'
+import { ShieldAlert, Thermometer, Sprout, CalendarClock } from 'lucide-react'
 
 const riskStyles = {
   none: {
     label: 'Low Risk',
-    color: 'text-emerald-700 bg-emerald-50',
+    badge: 'bg-olive text-cream',
+    border: 'border-t-olive',
+    accent: 'text-olive',
+    summary: 'Forecast remains above demo watch threshold.',
   },
   watch: {
     label: 'Frost Watch',
-    color: 'text-amber-700 bg-amber-50',
+    badge: 'bg-terracotta text-cream',
+    border: 'border-t-terracotta',
+    accent: 'text-terracotta',
+    summary: 'Near-freezing temperatures detected; prepare protection.',
   },
   warning: {
     label: 'Frost Warning',
-    color: 'text-red-700 bg-red-50',
+    badge: 'bg-rust text-cream',
+    border: 'border-t-rust',
+    accent: 'text-rust',
+    summary: 'Freezing temperatures detected; review protection plan.',
   },
   unknown: {
     label: 'Unverified Risk',
-    color: 'text-slate-600 bg-slate-100',
+    badge: 'bg-sand text-clay',
+    border: 'border-t-rule',
+    accent: 'text-clay',
+    summary: 'Run an assessment to evaluate frost risk.',
   },
 }
 
 export default function RiskCard({ assessment, farm }) {
   const plan = assessment?.plan
-  const risk = riskStyles[plan?.risk_level] || riskStyles.unknown
+  const riskLevel = plan?.risk_level || assessment?.risk_level
+  const risk = riskStyles[riskLevel] || riskStyles.unknown
+  const isSimulated = Boolean(assessment?.simulated)
+
+  const minTempTime = plan?.min_temp_time
+    ? new Date(plan.min_temp_time).toLocaleString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : null
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
 
-      <div className="bg-white border border-slate-200 rounded-2xl p-6">
+      {/* Frost Risk Visibility */}
+      <div className={`bg-ivory border border-rule border-t-4 ${risk.border} p-6 flex flex-col justify-between`}>
         <div className="flex items-center justify-between mb-5">
-          <p className="text-sm text-slate-500">Frost Risk</p>
-          <ShieldAlert size={22} className="text-slate-500" />
+          <p className="text-[11px] uppercase tracking-[0.18em] font-semibold text-clay">
+            Frost Risk Status
+          </p>
+          <ShieldAlert size={20} className={risk.accent} />
         </div>
 
-        <span className={`inline-block px-3 py-2 rounded-lg font-bold ${risk.color}`}>
-          {plan ? risk.label : 'Not Assessed'}
-        </span>
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`inline-block px-3.5 py-1.5 text-xs uppercase tracking-[0.14em] font-bold ${plan ? risk.badge : 'bg-sand text-clay'}`}>
+              {plan ? risk.label : 'Not Assessed'}
+            </span>
 
-        <p className="text-xs text-slate-500 mt-4">
-          {assessment?.simulated
-            ? 'Simulated risk classification'
-            : plan?.threshold_status || 'Run an assessment'}
-        </p>
+            {assessment && (
+              <span className={`inline-block px-2.5 py-1 text-[10px] uppercase tracking-[0.14em] font-semibold border ${
+                isSimulated
+                  ? 'border-terracotta/50 text-terracotta-dark bg-terracotta/10'
+                  : 'border-olive/40 text-olive-dark bg-sage'
+              }`}>
+                {isSimulated ? 'Simulated' : 'Live'}
+              </span>
+            )}
+          </div>
+
+          <p className="text-xs text-clay mt-4 leading-relaxed">
+            {plan ? risk.summary : 'No assessment run yet for this farm.'}
+          </p>
+        </div>
+
+        {plan?.threshold_status && (
+          <p className="text-[10px] uppercase tracking-[0.12em] text-clay/80 mt-4 pt-3 border-t border-rule/70">
+            Threshold: {plan.threshold_status.replaceAll('_', ' ')}
+          </p>
+        )}
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-2xl p-6">
+      {/* Minimum Temperature */}
+      <div className="bg-ivory border border-rule border-t-4 border-t-terracotta p-6 flex flex-col justify-between">
         <div className="flex items-center justify-between mb-5">
-          <p className="text-sm text-slate-500">Minimum Temperature</p>
-          <Thermometer size={22} className="text-blue-500" />
+          <p className="text-[11px] uppercase tracking-[0.18em] font-semibold text-clay">
+            Minimum Temperature
+          </p>
+          <Thermometer size={20} className="text-terracotta" />
         </div>
 
-        <h2 className="text-4xl font-bold text-slate-800">
-          {plan?.min_temp_c != null
-            ? `${plan.min_temp_c}°C`
-            : '—'}
-        </h2>
+        <div>
+          <h2 className="font-editorial text-5xl font-semibold text-espresso leading-none">
+            {plan?.min_temp_c != null
+              ? `${plan.min_temp_c}°C`
+              : '—'}
+          </h2>
 
-        <p className="text-xs text-slate-500 mt-4">
-          {assessment?.simulated
-            ? 'Simulated temperature'
-            : 'Minimum in retrieved weather window'}
-        </p>
+          <p className="text-xs text-clay mt-4 leading-relaxed">
+            {isSimulated
+              ? 'Synthetic minimum temperature scenario'
+              : 'Lowest temperature in retrieved weather window'}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-1.5 text-[11px] text-clay mt-4 pt-3 border-t border-rule/70">
+          <CalendarClock size={13} className="text-terracotta shrink-0" />
+          <span>
+            {minTempTime
+              ? `Expected around ${minTempTime}`
+              : 'Timestamp shown after assessment'}
+          </span>
+        </div>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-2xl p-6">
+      {/* Crop Profile */}
+      <div className="bg-ivory border border-rule border-t-4 border-t-olive p-6 flex flex-col justify-between">
         <div className="flex items-center justify-between mb-5">
-          <p className="text-sm text-slate-500">Crop Profile</p>
-          <Sprout size={22} className="text-emerald-600" />
+          <p className="text-[11px] uppercase tracking-[0.18em] font-semibold text-clay">
+            Crop Profile
+          </p>
+          <Sprout size={20} className="text-olive" />
         </div>
 
-        <h2 className="text-3xl font-bold capitalize text-slate-800">
-          {farm?.crop || '—'}
-        </h2>
+        <div>
+          <h2 className="font-editorial text-3xl font-semibold capitalize text-espresso leading-tight">
+            {farm?.crop || '—'}
+          </h2>
 
-        <p className="text-sm text-slate-500 capitalize mt-3">
-          {farm?.growth_stage || 'Unknown'} stage
-        </p>
+          <p className="text-sm text-clay capitalize mt-2">
+            {farm?.growth_stage || 'Unknown'} stage
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2 mt-4 pt-3 border-t border-rule/70 text-[11px] text-olive-dark font-medium">
+          <span>
+            Irrigation: {farm?.irrigation_available ? 'Available' : 'Not listed'}
+          </span>
+          {farm?.monitoring_enabled && (
+            <span className="text-clay">· 6h Auto</span>
+          )}
+        </div>
       </div>
 
     </div>

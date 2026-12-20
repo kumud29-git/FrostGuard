@@ -31,13 +31,15 @@ function ApiAuthBridge({ children }) {
 
   if (!token) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4">
+      <div className="min-h-screen bg-cream flex flex-col items-center justify-center gap-4 p-6 text-center">
 
-        <p>Authentication session unavailable.</p>
+        <p className="font-editorial text-2xl text-espresso">
+          Authentication session unavailable.
+        </p>
 
         <button
           onClick={() => auth.signinRedirect()}
-          className="bg-emerald-800 text-white px-5 py-3 rounded-xl"
+          className="bg-espresso hover:bg-espresso-dark text-cream text-xs uppercase tracking-[0.16em] font-semibold px-6 py-3.5 transition"
         >
           Sign in again
         </button>
@@ -48,14 +50,16 @@ function ApiAuthBridge({ children }) {
 
   if (readyToken !== token) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4">
+      <div className="min-h-screen bg-cream flex flex-col items-center justify-center gap-4 p-6">
 
         <LoaderCircle
-          size={36}
-          className="animate-spin text-emerald-700"
+          size={32}
+          className="animate-spin text-olive"
         />
 
-        <p>Establishing secure API connection...</p>
+        <p className="text-xs uppercase tracking-[0.16em] text-clay font-semibold">
+          Establishing secure API connection...
+        </p>
 
       </div>
     )

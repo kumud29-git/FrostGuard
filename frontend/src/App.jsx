@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AlertCircle, LoaderCircle, X } from 'lucide-react'
+import { AlertCircle, CheckCircle2, LoaderCircle, X } from 'lucide-react'
 
 import Sidebar from './components/Sidebar'
 import Dashboard from './pages/Dashboard'
@@ -18,6 +18,8 @@ function App() {
 
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [busyLabel, setBusyLabel] = useState('')
+  const [feedback, setFeedback] = useState(null)
   const [error, setError] = useState('')
 
   // Load the existing farm and its assessment history.
@@ -74,7 +76,9 @@ function App() {
     if (!farm || busy) return
 
     setBusy(true)
+    setBusyLabel('Fetching live weather and generating AI protection plan...')
     setError('')
+    setFeedback(null)
 
     try {
       const result = await api.assessFarm(farm.farm_id)
@@ -88,11 +92,19 @@ function App() {
         ),
       ].slice(0, 20))
 
+      setFeedback({
+        title: 'Live Assessment Completed',
+        message: `Risk level: ${(result.risk_level || 'unknown').toUpperCase()}${
+          result.plan?.min_temp_c != null ? ` · Min temp: ${result.plan.min_temp_c}°C` : ''
+        }`,
+      })
+
     } catch (err) {
       setError(err.message)
 
     } finally {
       setBusy(false)
+      setBusyLabel('')
     }
   }
 
@@ -101,7 +113,9 @@ function App() {
     if (!farm || busy) return
 
     setBusy(true)
+    setBusyLabel(`Running synthetic frost scenario at ${temperature}°C...`)
     setError('')
+    setFeedback(null)
 
     try {
       const result = await api.simulateFrost(
@@ -118,11 +132,17 @@ function App() {
         ),
       ].slice(0, 20))
 
+      setFeedback({
+        title: 'Frost Simulation Completed',
+        message: `Synthetic scenario (${temperature}°C) evaluated as ${(result.risk_level || 'unknown').toUpperCase()}.`,
+      })
+
     } catch (err) {
       setError(err.message)
 
     } finally {
       setBusy(false)
+      setBusyLabel('')
     }
   }
 
@@ -131,7 +151,9 @@ function App() {
     if (busy) return
 
     setBusy(true)
+    setBusyLabel('Registering farm profile...')
     setError('')
+    setFeedback(null)
 
     try {
       const result = await api.registerFarm(formData)
@@ -146,12 +168,17 @@ function App() {
       )
 
       setPage('dashboard')
+      setFeedback({
+        title: 'Farm Registered',
+        message: `${result.farmer_name}'s ${result.crop} farm is ready. Run a live assessment to check frost risk.`,
+      })
 
     } catch (err) {
       setError(err.message)
 
     } finally {
       setBusy(false)
+      setBusyLabel('')
     }
   }
 
@@ -160,6 +187,7 @@ function App() {
     if (!farm || busy) return
 
     setBusy(true)
+    setBusyLabel('Refreshing assessment records...')
     setError('')
 
     try {
@@ -172,12 +200,14 @@ function App() {
 
     } finally {
       setBusy(false)
+      setBusyLabel('')
     }
   }
 
   // Display a historical assessment.
   function handleSelectAssessment(item) {
     setAssessment(item)
+    setFeedback(null)
     setPage('dashboard')
   }
 
@@ -185,6 +215,7 @@ function App() {
     if (busy) return
 
     setError('')
+    setFeedback(null)
     setPage(nextPage)
 
     if (nextPage === 'history') {
@@ -193,7 +224,7 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f7f5]">
+    <div className="min-h-screen bg-cream text-umber">
 
       <Sidebar
         page={page}
@@ -205,20 +236,62 @@ function App() {
 
         <div className="max-w-7xl mx-auto">
 
+          {/* In-progress live feedback */}
+          {busy && busyLabel && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex items-center gap-3 bg-espresso text-cream border border-espresso-dark px-5 py-3.5 mb-6"
+            >
+              <LoaderCircle size={18} className="animate-spin text-terracotta shrink-0" />
+              <p className="text-xs uppercase tracking-[0.12em] font-semibold">
+                {busyLabel}
+              </p>
+            </div>
+          )}
+
+          {/* Success feedback notification */}
+          {!busy && feedback && (
+            <div
+              role="status"
+              className="flex items-start gap-3 bg-sage border border-olive/40 text-olive-dark px-5 py-4 mb-6"
+            >
+              <CheckCircle2 size={20} className="shrink-0 mt-0.5 text-olive" />
+
+              <div className="flex-1">
+                <p className="text-xs uppercase tracking-[0.14em] font-bold">
+                  {feedback.title}
+                </p>
+
+                <p className="text-xs mt-1 text-olive-dark/90">
+                  {feedback.message}
+                </p>
+              </div>
+
+              <button
+                aria-label="Dismiss notification"
+                onClick={() => setFeedback(null)}
+                className="text-olive-dark/70 hover:text-olive-dark"
+              >
+                <X size={18} />
+              </button>
+            </div>
+          )}
+
           {/* Error notification */}
           {error && (
             <div
               role="alert"
-              className="flex items-start gap-3 bg-red-50 border border-red-200 text-red-800 rounded-xl p-4 mb-6"
+              className="flex items-start gap-3 bg-rust/10 border border-rust/40 text-rust px-5 py-4 mb-6"
             >
-              <AlertCircle size={22} className="shrink-0" />
+              <AlertCircle size={20} className="shrink-0 mt-0.5" />
 
               <div className="flex-1">
-                <p className="font-bold">
+                <p className="text-xs uppercase tracking-[0.14em] font-bold">
                   Something went wrong
                 </p>
 
-                <p className="text-sm mt-1">
+                <p className="text-xs mt-1">
                   {error}
                 </p>
               </div>
@@ -226,8 +299,9 @@ function App() {
               <button
                 aria-label="Dismiss error"
                 onClick={() => setError('')}
+                className="text-rust/80 hover:text-rust"
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
           )}
@@ -237,11 +311,11 @@ function App() {
             <div className="min-h-[70vh] flex flex-col justify-center items-center gap-4">
 
               <LoaderCircle
-                size={40}
-                className="animate-spin text-emerald-700"
+                size={36}
+                className="animate-spin text-olive"
               />
 
-              <p className="text-slate-500">
+              <p className="text-xs uppercase tracking-[0.18em] text-clay font-semibold">
                 Loading FrostGuard AI...
               </p>
 
