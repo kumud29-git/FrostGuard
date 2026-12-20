@@ -23,6 +23,8 @@ lambda_src/
 # Temporary Lambda responses
 /response.json
 /get_farm.json
+/history_response.json
+/scheduled_response.json
 
 # Frontend
 node_modules/

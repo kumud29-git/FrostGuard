@@ -77,3 +77,27 @@ def get_latest_assessment(farm_id):
     assessments = get_assessments(farm_id, limit=1)
 
     return assessments[0] if assessments else None
+def get_monitoring_farms():
+    from boto3.dynamodb.conditions import Attr
+
+    table = get_farms_table()
+
+    params = {
+        "FilterExpression": Attr("monitoring_enabled").eq(True)
+    }
+
+    farms = []
+
+    while True:
+        result = table.scan(**params)
+
+        farms.extend(result.get("Items", []))
+
+        last_key = result.get("LastEvaluatedKey")
+
+        if not last_key:
+            break
+
+        params["ExclusiveStartKey"] = last_key
+
+    return farms

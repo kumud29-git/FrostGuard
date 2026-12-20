@@ -5,6 +5,7 @@ from decimal import Decimal
 class DecimalEncoder(json.JSONEncoder):
 
     def default(self, obj):
+
         if isinstance(obj, Decimal):
             if obj % 1 == 0:
                 return int(obj)
@@ -19,7 +20,10 @@ def response(status_code, data):
     return {
         "statusCode": status_code,
         "headers": {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Headers": "Content-Type",
+            "Access-Control-Allow-Methods": "GET,POST,OPTIONS"
         },
         "body": json.dumps(
             data,

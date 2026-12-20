@@ -9,23 +9,46 @@ if DEST.exists():
 
 DEST.mkdir()
 
-# Copy backend application code
-shutil.copytree(
-    ROOT / "backend",
-    DEST / "backend",
-    ignore=shutil.ignore_patterns(
-        "__pycache__",
-        "*.pyc",
-        "*.pyo",
-        ".env",
-        ".env.*"
-    )
+ignore = shutil.ignore_patterns(
+    "__pycache__",
+    "*.pyc",
+    "*.pyo",
+    ".env",
+    ".env.*"
 )
 
-# Copy Lambda dependencies
-shutil.copy2(
-    ROOT / "requirements.txt",
-    DEST / "requirements.txt"
+# Include backend and AI pipeline
+for folder in ["backend", "brain"]:
+    shutil.copytree(
+        ROOT / folder,
+        DEST / folder,
+        ignore=ignore
+    )
+
+# Include agricultural knowledge and thresholds
+(DEST / "data").mkdir()
+
+for filename in [
+    "knowledge_cards.json",
+    "thresholds.json",
+    "demo_thresholds.json"
+]:
+    shutil.copy2(
+        ROOT / "data" / filename,
+        DEST / "data" / filename
+    )
+
+# Include runtime dependencies only
+runtime_dependencies = [
+    "boto3>=1.34,<2",
+    "pydantic>=2.5,<3",
+    "requests>=2.31,<3",
+    "python-dotenv>=1.0,<2"
+]
+
+(DEST / "requirements.txt").write_text(
+    "\n".join(runtime_dependencies) + "\n",
+    encoding="utf-8"
 )
 
 print("Lambda source prepared successfully.")
