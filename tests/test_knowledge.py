@@ -5,7 +5,7 @@ from brain.knowledge import load_cards, retrieve_cards, validate_cards
 
 def test_cards_load_and_have_https_sources():
     cards = load_cards()
-    assert len(cards) >= 6
+    assert len(cards) >= 15
     assert all(c["source_url"].startswith("https://") for c in cards)
 
 
@@ -30,6 +30,13 @@ def test_stage_boosts_matching_card():
     assert got[0]["record_id"] == "WHEAT_CLIMATE_002"
 
 
-def test_mustard_has_no_frost_threshold_card():
-    got = retrieve_cards(load_cards(), "mustard")
-    assert all(c["risk_type"] != "frost_injury" for c in got)
+def test_mustard_retrieves_frost_injury_cards():
+    got = retrieve_cards(load_cards(), "mustard", stage="flowering")
+    assert any(c["risk_type"] == "frost_injury" for c in got)
+
+
+def test_context_hint_boosts_resource_alternatives():
+    cards = load_cards()
+    no_irrig = retrieve_cards(cards, "potato", stage="vegetative", context_text="mulch cover cultivation")
+    all_crop_ids = [c["record_id"] for c in no_irrig if c["crop"] == "all"]
+    assert all_crop_ids[0] == "ALL_CROPS_PASSIVE_001"

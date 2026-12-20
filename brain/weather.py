@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
+from datetime import datetime, timedelta, timezone
 
 import requests
 
@@ -27,26 +28,90 @@ class Forecast:
         }
 
 
-def parse_open_meteo(payload: dict) -> Forecast:
+def _parse_iso_datetime(value: str) -> datetime | None:
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def _resolve_cutoff(now: datetime | None, offset_sec: int | None) -> datetime | None:
+    if now is None:
+        if offset_sec is None:
+            return None
+        return (datetime.now(timezone.utc) + timedelta(seconds=int(offset_sec))).replace(tzinfo=None)
+    if now.tzinfo is not None:
+        if offset_sec is not None:
+            return (now.astimezone(timezone.utc) + timedelta(seconds=int(offset_sec))).replace(tzinfo=None)
+        return now.replace(tzinfo=None)
+    return now
+
+
+def filter_upcoming(forecast: Forecast, now: datetime | None = None) -> Forecast:
+    """Keep only forecast entries at or after `now` in the forecast's local time."""
+    offset_raw = forecast.extra.get("utc_offset_seconds")
+    offset_sec = int(offset_raw) if offset_raw is not None else None
+    cutoff = _resolve_cutoff(now, offset_sec)
+    if cutoff is None:
+        return forecast
+
+    times, temps = [], []
+    for tm, temp in zip(forecast.times, forecast.temps_c):
+        dt = _parse_iso_datetime(tm)
+        if dt is None:
+            # Keep synthetic non-ISO labels (e.g. unit-test fixtures "t0", "h0").
+            times.append(tm)
+            temps.append(temp)
+            continue
+        if dt.tzinfo is not None:
+            if offset_sec is not None:
+                dt = (dt.astimezone(timezone.utc) + timedelta(seconds=offset_sec)).replace(tzinfo=None)
+            else:
+                dt = dt.replace(tzinfo=None)
+        if dt >= cutoff:
+            times.append(tm)
+            temps.append(temp)
+    return replace(forecast, times=times, temps_c=temps)
+
+
+def parse_open_meteo(payload: dict, upcoming_only: bool = True, now: datetime | None = None) -> Forecast:
     hourly = payload.get("hourly") or {}
     times, temps = hourly.get("time"), hourly.get("temperature_2m")
     if not times or temps is None or len(times) != len(temps):
         raise ValueError("Unexpected Open-Meteo response: missing hourly temperature_2m")
-    return Forecast(times=list(times), temps_c=list(temps))
+    extra: dict = {}
+    if payload.get("utc_offset_seconds") is not None:
+        extra["utc_offset_seconds"] = int(payload["utc_offset_seconds"])
+    if payload.get("timezone"):
+        extra["timezone"] = payload["timezone"]
+    forecast = Forecast(times=list(times), temps_c=list(temps), extra=extra)
+    if upcoming_only:
+        forecast = filter_upcoming(forecast, now=now)
+    return forecast
 
 
-def get_forecast(lat: float, lon: float, days: int = 3, timeout: int = 10, http_get=requests.get) -> Forecast:
-    """Real forecast of hourly air temperature (2 m). Raises on network/HTTP errors."""
+def get_forecast(
+    lat: float,
+    lon: float,
+    days: int = 3,
+    timeout: int = 10,
+    http_get=requests.get,
+    upcoming_only: bool = True,
+    now: datetime | None = None,
+) -> Forecast:
+    """Real forecast of upcoming hourly air temperature (2 m). Raises on network/HTTP errors."""
     params = {
         "latitude": lat,
         "longitude": lon,
         "hourly": "temperature_2m",
         "forecast_days": days,
+        "forecast_hours": days * 24,
+        "past_hours": 0,
         "timezone": "auto",
     }
     resp = http_get(OPEN_METEO_URL, params=params, timeout=timeout)
     resp.raise_for_status()
-    return parse_open_meteo(resp.json())
+    return parse_open_meteo(resp.json(), upcoming_only=upcoming_only, now=now)
 
 
 def simulate_drop(forecast: Forecast, drop_c: float) -> Forecast:

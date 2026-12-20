@@ -35,10 +35,17 @@ def _tokens(text: str | None) -> set[str]:
     return set(re.findall(r"[a-z]{3,}", (text or "").lower()))
 
 
-def retrieve_cards(cards: list[dict], crop: str, stage: str | None = None, max_cards: int = 6) -> list[dict]:
-    """Crop-specific cards first, then cards that apply to all crops. Stage words give a small boost."""
+def retrieve_cards(
+    cards: list[dict],
+    crop: str,
+    stage: str | None = None,
+    max_cards: int = 10,
+    context_text: str | None = None,
+) -> list[dict]:
+    """Crop-specific cards first, then cards that apply to all crops. Stage and context words boost matches."""
     crop = crop.strip().lower()
     stage_tokens = _tokens(stage)
+    context_tokens = _tokens(context_text)
     scored = []
     for i, c in enumerate(cards):
         card_crop = str(c["crop"]).lower()
@@ -49,6 +56,11 @@ def retrieve_cards(cards: list[dict], crop: str, stage: str | None = None, max_c
         else:
             continue
         score += 2 * len(stage_tokens & _tokens(c.get("growth_stage")))
+        if context_tokens:
+            card_blob = " ".join(
+                str(c.get(k) or "") for k in ("growth_stage", "recommended_action", "action_conditions", "risk_type")
+            )
+            score += min(3, len(context_tokens & _tokens(card_blob)))
         scored.append((-score, i, c))
     scored.sort(key=lambda t: (t[0], t[1]))
     return [c for _, _, c in scored[:max_cards]]
